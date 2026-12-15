@@ -4,3 +4,6 @@ npm-debug.log*
 .env
 .env.local
 .DS_Store
+# Runtime data stores (enquiries and admin-managed content) must never be committed.
+data
+.data
