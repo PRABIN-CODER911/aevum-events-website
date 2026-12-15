@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import EnquiryForm from "./components/EnquiryForm.jsx";
 import Reveal from "./components/Reveal.jsx";
 import { CONTACT, INSTAGRAM_HREF, WHATSAPP_ENQUIRY_URL } from "./contact.js";
+import { usePublicSite } from "./api.js";
+import {
+  VendorsPage,
+  VendorProfilePage,
+  ServicesPage,
+  ServiceDetailPage,
+  PortfolioPage,
+} from "./pages/PublicPages.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
 
 export { CONTACT };
 
@@ -113,11 +122,65 @@ const PROCESS = [
 
 const ROUTE_HOME = "/";
 const ROUTE_CONTACT = "/contact";
+const ROUTE_VENDORS = "/vendors";
+const ROUTE_SERVICES = "/services";
+const ROUTE_PORTFOLIO = "/portfolio";
+const ROUTE_ADMIN = "/admin";
+
+const ROUTE_TITLES = {
+  [ROUTE_HOME]: "AEVUM Events & Productions — Event Management in Berhampur, Odisha",
+  [ROUTE_CONTACT]: "Contact Us — AEVUM Events & Productions",
+  [ROUTE_VENDORS]: "Vendor Portfolio — AEVUM Events & Productions",
+  [ROUTE_SERVICES]: "Event Services — AEVUM Events & Productions",
+  [ROUTE_PORTFOLIO]: "Portfolio — AEVUM Events & Productions",
+  [ROUTE_ADMIN]: "Administrator — AEVUM Events & Productions",
+};
+
+export const SITE_CONTENT_DEFAULTS = {
+  heroSubtitle:
+    "AEVUM Events & Productions is a premium event management brand from Berhampur, Odisha — designing and producing weddings, celebrations and corporate occasions with one continuous, considered vision.",
+  aboutIntro:
+    "AEVUM Events & Productions exists for the occasions that carry weight — the wedding a family remembers for decades, the celebration that finally brings everyone together, the brand moment that has to land exactly as imagined.",
+  portfolioLead:
+    "We are building our vendor network deliberately. Rather than name partners we have not worked with, the sections below stay open until a collaboration is confirmed.",
+  contactLead:
+    "Call, WhatsApp or email AEVUM Events & Productions directly — or share your brief below and we will reply from aevumevents7@gmail.com.",
+  enquiryNotice: "No obligation — an enquiry is a conversation, not a contract.",
+  footerNote:
+    "Portfolio, venue and review content is intentionally held as placeholder until real material is approved for publication.",
+};
+
+const PORTFOLIO_KIND_LABELS = {
+  "aevum-project": "Actual AEVUM Project",
+  "vendor-showcase": "Vendor Showcase",
+  concept: "Concept / Event Design",
+};
 
 function readRoute() {
   if (typeof window === "undefined") return ROUTE_HOME;
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  return path === ROUTE_CONTACT ? ROUTE_CONTACT : ROUTE_HOME;
+  return window.location.pathname.replace(/\/+$/, "") || "/";
+}
+
+function resolveView(route) {
+  if (route === ROUTE_CONTACT) return { page: "contact" };
+  if (route === ROUTE_VENDORS) return { page: "vendors" };
+  if (route.startsWith(`${ROUTE_VENDORS}/`)) {
+    return { page: "vendor", slug: decodeURIComponent(route.slice(ROUTE_VENDORS.length + 1)) };
+  }
+  if (route === ROUTE_SERVICES) return { page: "services" };
+  if (route.startsWith(`${ROUTE_SERVICES}/`)) {
+    return { page: "service", slug: decodeURIComponent(route.slice(ROUTE_SERVICES.length + 1)) };
+  }
+  if (route === ROUTE_PORTFOLIO) return { page: "portfolio" };
+  if (route === ROUTE_ADMIN) return { page: "admin" };
+  return { page: "home" };
+}
+
+function pageTitle(route) {
+  if (ROUTE_TITLES[route]) return ROUTE_TITLES[route];
+  if (route.startsWith(`${ROUTE_VENDORS}/`)) return "Vendor Profile — AEVUM Events & Productions";
+  if (route.startsWith(`${ROUTE_SERVICES}/`)) return "Event Service — AEVUM Events & Productions";
+  return ROUTE_TITLES[ROUTE_HOME];
 }
 
 function isPlainClick(event) {
@@ -224,6 +287,13 @@ function Header({ route, goToPage, goToSection }) {
                 {link.label}
               </a>
             ))}
+            <a
+              href={ROUTE_VENDORS}
+              className={route.startsWith(ROUTE_VENDORS) ? "site-nav__active" : undefined}
+              onClick={(e) => handlePage(e, ROUTE_VENDORS)}
+            >
+              Vendors
+            </a>
           </nav>
 
           <div className="site-header__actions">
@@ -263,6 +333,12 @@ function Header({ route, goToPage, goToSection }) {
               {link.label}
             </a>
           ))}
+          <a href={ROUTE_VENDORS} onClick={(e) => handlePage(e, ROUTE_VENDORS)}>
+            Vendors
+          </a>
+          <a href={ROUTE_PORTFOLIO} onClick={(e) => handlePage(e, ROUTE_PORTFOLIO)}>
+            Portfolio Gallery
+          </a>
           <div className="mobile-menu__actions">
             <a
               href="/contact"
@@ -300,7 +376,7 @@ function Header({ route, goToPage, goToSection }) {
   );
 }
 
-function Hero({ goToSection }) {
+function Hero({ goToSection, content }) {
   const handleSection = (event, id) => {
     if (!isPlainClick(event)) return;
     event.preventDefault();
@@ -325,11 +401,7 @@ function Hero({ goToSection }) {
           </h1>
         </Reveal>
         <Reveal delay={170}>
-          <p className="hero__subtitle">
-            AEVUM Events &amp; Productions is a premium event management brand from Berhampur,
-            Odisha — designing and producing weddings, celebrations and corporate occasions with
-            one continuous, considered vision.
-          </p>
+          <p className="hero__subtitle">{content.heroSubtitle}</p>
         </Reveal>
         <Reveal delay={240}>
           <div className="hero__actions">
@@ -371,7 +443,7 @@ function Hero({ goToSection }) {
   );
 }
 
-function About() {
+function About({ content }) {
   return (
     <section id="about" className="section section--about">
       <div className="container about-grid">
@@ -381,11 +453,7 @@ function About() {
             title="A quiet obsession with getting the moment right."
           />
           <Reveal delay={80}>
-            <p className="body-lg">
-              AEVUM Events &amp; Productions exists for the occasions that carry weight — the wedding
-              a family remembers for decades, the celebration that finally brings everyone together,
-              the brand moment that has to land exactly as imagined.
-            </p>
+            <p className="body-lg">{content.aboutIntro}</p>
             <p>
               We are based in Berhampur, Odisha, and we work as a single, accountable team: one
               vision, one plan, one hand on the day. Design, décor direction, vendor management,
@@ -462,7 +530,11 @@ function Services() {
         <Reveal delay={120}>
           <p className="section-note">
             Something else in mind? Tell us the occasion and we will confirm in writing what we can
-            own and what we would bring a partner in for.
+            own and what we would bring a partner in for.{" "}
+            <a className="text-link" href={ROUTE_SERVICES}>
+              Explore detailed service pages
+            </a>
+            .
           </p>
         </Reveal>
       </div>
@@ -470,31 +542,54 @@ function Services() {
   );
 }
 
-function Portfolio() {
+function Portfolio({ content, entries }) {
+  const published = (entries || []).slice(0, 6);
+
   return (
     <section id="portfolio" className="section section--portfolio">
       <div className="container">
         <SectionHeading
           eyebrow="Featured Vendor Portfolio"
           title="A portfolio that will be published only when verified."
-          lead="We are building our vendor network deliberately. Rather than name partners we have not worked with, the sections below stay open until a collaboration is confirmed."
+          lead={content.portfolioLead}
         />
 
-        <div className="portfolio-grid">
-          {PORTFOLIO_SLOTS.map((slot, index) => (
-            <Reveal key={slot.category} delay={index * 55} className="portfolio-card">
-              <div className="portfolio-card__frame" aria-hidden="true">
-                <span className="portfolio-card__index">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-              </div>
-              <div className="portfolio-card__body">
-                <h3 className="portfolio-card__title">{slot.category}</h3>
-                <p className="portfolio-card__status">{slot.use} — coming soon</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
+        {published.length > 0 ? (
+          <div className="portfolio-grid">
+            {published.map((entry, index) => (
+              <Reveal key={entry.id} delay={index * 55} className="portfolio-card">
+                <div className="portfolio-card__frame" aria-hidden="true">
+                  <span className="portfolio-card__index">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <div className="portfolio-card__body">
+                  <p className="portfolio-card__kind">
+                    {PORTFOLIO_KIND_LABELS[entry.kind] || "Portfolio"}
+                  </p>
+                  <h3 className="portfolio-card__title">{entry.title}</h3>
+                  <p className="portfolio-card__status">{entry.summary}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        ) : (
+          <div className="portfolio-grid">
+            {PORTFOLIO_SLOTS.map((slot, index) => (
+              <Reveal key={slot.category} delay={index * 55} className="portfolio-card">
+                <div className="portfolio-card__frame" aria-hidden="true">
+                  <span className="portfolio-card__index">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <div className="portfolio-card__body">
+                  <h3 className="portfolio-card__title">{slot.category}</h3>
+                  <p className="portfolio-card__status">{slot.use} — coming soon</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        )}
 
         <Reveal delay={120}>
           <div className="portfolio-note">
@@ -502,9 +597,19 @@ function Portfolio() {
               Are you a décor studio, photographer, caterer, sound studio, venue or styling partner
               working in Odisha? We would be glad to start a conversation.
             </p>
-            <a className="text-link" href={`mailto:${CONTACT.email}?subject=Vendor%20partnership%20with%20AEVUM`}>
-              Write to {CONTACT.email}
-            </a>
+            <p className="portfolio-note__links">
+              <a className="text-link" href={ROUTE_VENDORS}>
+                Browse the vendor portfolio
+              </a>
+              {" · "}
+              <a className="text-link" href={ROUTE_PORTFOLIO}>
+                View projects, showcases &amp; concepts
+              </a>
+              {" · "}
+              <a className="text-link" href={`mailto:${CONTACT.email}?subject=Vendor%20partnership%20with%20AEVUM`}>
+                Write to {CONTACT.email}
+              </a>
+            </p>
           </div>
         </Reveal>
       </div>
@@ -570,7 +675,7 @@ function Process() {
   );
 }
 
-function EnquiryPanel() {
+function EnquiryPanel({ content = SITE_CONTENT_DEFAULTS }) {
   return (
     <section id="enquire" className="section section--enquire">
       <div className="container enquire-grid">
@@ -582,7 +687,7 @@ function EnquiryPanel() {
           />
           <Reveal delay={90}>
             <ul className="enquire-list">
-              <li>No obligation — an enquiry is a conversation, not a contract.</li>
+              <li>{content.enquiryNotice}</li>
               <li>Replies are sent from {CONTACT.email}.</li>
               <li>
                 Prefer to talk? Call or WhatsApp{" "}
@@ -604,7 +709,7 @@ function EnquiryPanel() {
   );
 }
 
-function ContactPage() {
+function ContactPage({ content }) {
   return (
     <>
       <section className="page-hero">
@@ -615,10 +720,7 @@ function ContactPage() {
               Contact Us
             </p>
             <h1 className="page-hero__title">Let&rsquo;s talk about your event.</h1>
-            <p className="page-hero__lead">
-              Call, WhatsApp or email AEVUM Events &amp; Productions directly — or share your brief
-              below and we will reply from {CONTACT.email}.
-            </p>
+            <p className="page-hero__lead">{content.contactLead}</p>
           </Reveal>
           <Reveal delay={120}>
             <div className="page-hero__actions">
@@ -691,12 +793,12 @@ function ContactPage() {
         </div>
       </section>
 
-      <EnquiryPanel />
+      <EnquiryPanel content={content} />
     </>
   );
 }
 
-function Footer({ route, goToPage, goToSection }) {
+function Footer({ route, goToPage, goToSection, content }) {
   const handleSection = (event, id) => {
     if (!isPlainClick(event)) return;
     event.preventDefault();
@@ -765,6 +867,21 @@ function Footer({ route, goToPage, goToSection }) {
                 </li>
               ))}
               <li>
+                <a href={ROUTE_SERVICES} onClick={(e) => handlePage(e, ROUTE_SERVICES)}>
+                  Event Services
+                </a>
+              </li>
+              <li>
+                <a href={ROUTE_VENDORS} onClick={(e) => handlePage(e, ROUTE_VENDORS)}>
+                  Vendor Portfolio
+                </a>
+              </li>
+              <li>
+                <a href={ROUTE_PORTFOLIO} onClick={(e) => handlePage(e, ROUTE_PORTFOLIO)}>
+                  Portfolio Gallery
+                </a>
+              </li>
+              <li>
                 <a href="/contact" onClick={(e) => handlePage(e, ROUTE_CONTACT)}>
                   Contact Us
                 </a>
@@ -780,10 +897,7 @@ function Footer({ route, goToPage, goToSection }) {
 
         <div className="footer-bottom">
           <p>© {new Date().getFullYear()} AEVUM Events &amp; Productions. All rights reserved.</p>
-          <p className="footer-bottom__note">
-            Portfolio, venue and review content is intentionally held as placeholder until real
-            material is approved for publication.
-          </p>
+          <p className="footer-bottom__note">{content.footerNote}</p>
         </div>
       </div>
     </footer>
@@ -793,6 +907,11 @@ function Footer({ route, goToPage, goToSection }) {
 export default function App() {
   const [route, setRoute] = useState(readRoute);
   const pendingSection = useRef(null);
+  const site = usePublicSite();
+  const content = { ...SITE_CONTENT_DEFAULTS, ...(site.data?.content || {}) };
+  const portfolioEntries = (site.data?.portfolio || [])
+    .slice()
+    .sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -809,10 +928,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title =
-      route === ROUTE_CONTACT
-        ? "Contact Us — AEVUM Events & Productions"
-        : "AEVUM Events & Productions — Event Management in Berhampur, Odisha";
+    document.title = pageTitle(route);
   }, [route]);
 
   useEffect(() => {
@@ -846,25 +962,42 @@ export default function App() {
     setRoute(ROUTE_HOME);
   };
 
+  const view = resolveView(route);
+
+  if (view.page === "admin") {
+    return <AdminPage />;
+  }
+
+  const homepage = (
+    <>
+      <Hero goToSection={goToSection} content={content} />
+      <About content={content} />
+      <Services />
+      <Portfolio content={content} entries={portfolioEntries} />
+      <WhyAevum />
+      <Process />
+      <EnquiryPanel content={content} />
+    </>
+  );
+
+  const pageViews = {
+    contact: <ContactPage content={content} />,
+    vendors: <VendorsPage />,
+    vendor: <VendorProfilePage slug={view.slug} />,
+    services: <ServicesPage />,
+    service: <ServiceDetailPage slug={view.slug} />,
+    portfolio: <PortfolioPage />,
+  };
+
   return (
     <>
       <Header route={route} goToPage={goToPage} goToSection={goToSection} />
-      <main>
-        {route === ROUTE_CONTACT ? (
-          <ContactPage />
-        ) : (
-          <>
-            <Hero goToSection={goToSection} />
-            <About />
-            <Services />
-            <Portfolio />
-            <WhyAevum />
-            <Process />
-            <EnquiryPanel />
-          </>
-        )}
-      </main>
-      <Footer route={route} goToPage={goToPage} goToSection={goToSection} />
+      {view.page === "home" || view.page === "contact" ? (
+        <main>{view.page === "contact" ? pageViews.contact : homepage}</main>
+      ) : (
+        pageViews[view.page]
+      )}
+      <Footer route={route} goToPage={goToPage} goToSection={goToSection} content={content} />
     </>
   );
 }
