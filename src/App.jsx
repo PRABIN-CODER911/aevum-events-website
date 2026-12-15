@@ -1,12 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import EnquiryForm from "./components/EnquiryForm.jsx";
 import Reveal from "./components/Reveal.jsx";
+import { CONTACT, INSTAGRAM_HREF, WHATSAPP_ENQUIRY_URL } from "./contact.js";
 
-export const CONTACT = {
-  email: "aevumevents7@gmail.com",
-  instagram: "theaevum.events",
-  location: "Berhampur, Odisha, India",
-};
+export { CONTACT };
 
 const NAV_LINKS = [
   { id: "about", label: "About" },
@@ -14,7 +11,6 @@ const NAV_LINKS = [
   { id: "portfolio", label: "Portfolio" },
   { id: "why", label: "Why AEVUM" },
   { id: "process", label: "Process" },
-  { id: "contact", label: "Contact" },
 ];
 
 const SERVICES = [
@@ -115,6 +111,44 @@ const PROCESS = [
   },
 ];
 
+const ROUTE_HOME = "/";
+const ROUTE_CONTACT = "/contact";
+
+function readRoute() {
+  if (typeof window === "undefined") return ROUTE_HOME;
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  return path === ROUTE_CONTACT ? ROUTE_CONTACT : ROUTE_HOME;
+}
+
+function isPlainClick(event) {
+  return (
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg
+      className="btn__icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M20.6 11.6a8.5 8.5 0 0 1-12.6 7.4L3.8 20.2l1.2-4.1a8.5 8.5 0 1 1 15.6-4.5Z" />
+      <path d="M8.8 8.5c.2-.1.5 0 .6.2l.7 1.5c.1.2.1.4 0 .6l-.6.6c.4 1 1 1.6 2 2l.6-.6c.2-.1.4-.2.6 0l1.5.7c.2.1.3.4.2.6-.2.9-1.1 1.4-2 1.3-3-.3-5.5-2.8-5.8-5.8-.1-.4.1-1.3 1-1.1Z" />
+    </svg>
+  );
+}
+
 function Logo({ compact = false }) {
   return (
     <span className={`logo${compact ? " logo--compact" : ""}`}>
@@ -142,7 +176,7 @@ function SectionHeading({ eyebrow, title, lead, align = "left" }) {
   );
 }
 
-function Header() {
+function Header({ route, goToPage, goToSection }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -160,24 +194,33 @@ function Header() {
     };
   }, [open]);
 
-  const go = (event, id) => {
+  const handleSection = (event, id) => {
+    if (!isPlainClick(event)) return;
     event.preventDefault();
     setOpen(false);
-    const target = document.getElementById(id);
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    goToSection(id);
   };
+
+  const handlePage = (event, path) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    setOpen(false);
+    goToPage(path);
+  };
+
+  const enquireHref = route === ROUTE_CONTACT ? "/contact#enquire" : "/#enquire";
 
   return (
     <>
       <header className={`site-header${scrolled ? " site-header--scrolled" : ""}`}>
         <div className="site-header__inner">
-          <a href="#top" className="site-header__brand" onClick={(e) => go(e, "top")}>
+          <a href="/" className="site-header__brand" onClick={(e) => handlePage(e, ROUTE_HOME)}>
             <Logo />
           </a>
 
           <nav className="site-nav" aria-label="Primary">
             {NAV_LINKS.map((link) => (
-              <a key={link.id} href={`#${link.id}`} onClick={(e) => go(e, link.id)}>
+              <a key={link.id} href={`/#${link.id}`} onClick={(e) => handleSection(e, link.id)}>
                 {link.label}
               </a>
             ))}
@@ -185,9 +228,16 @@ function Header() {
 
           <div className="site-header__actions">
             <a
-              href="#enquire"
+              href="/contact"
+              className="btn btn--ghost btn--sm nav-contact"
+              onClick={(e) => handlePage(e, ROUTE_CONTACT)}
+            >
+              Contact Us
+            </a>
+            <a
+              href={enquireHref}
               className="btn btn--primary btn--sm"
-              onClick={(e) => go(e, "enquire")}
+              onClick={(e) => handleSection(e, "enquire")}
             >
               Plan Your Event
             </a>
@@ -209,19 +259,38 @@ function Header() {
       <div id="mobile-menu" className={`mobile-menu${open ? " mobile-menu--open" : ""}`}>
         <nav aria-label="Mobile">
           {NAV_LINKS.map((link) => (
-            <a key={link.id} href={`#${link.id}`} onClick={(e) => go(e, link.id)}>
+            <a key={link.id} href={`/#${link.id}`} onClick={(e) => handleSection(e, link.id)}>
               {link.label}
             </a>
           ))}
-          <a
-            href="#enquire"
-            className="btn btn--primary mobile-menu__cta"
-            onClick={(e) => go(e, "enquire")}
-          >
-            Plan Your Event
-          </a>
+          <div className="mobile-menu__actions">
+            <a
+              href="/contact"
+              className="btn btn--ghost"
+              onClick={(e) => handlePage(e, ROUTE_CONTACT)}
+            >
+              Contact Us
+            </a>
+            <a
+              href={enquireHref}
+              className="btn btn--primary"
+              onClick={(e) => handleSection(e, "enquire")}
+            >
+              Plan Your Event
+            </a>
+          </div>
           <p className="mobile-menu__contact">
-            {CONTACT.email}
+            <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>
+            <br />
+            <a href={WHATSAPP_ENQUIRY_URL} target="_blank" rel="noopener noreferrer">
+              WhatsApp Enquiry
+            </a>
+            <br />
+            <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+            <br />
+            <a href={INSTAGRAM_HREF} target="_blank" rel="noopener noreferrer">
+              @{CONTACT.instagram}
+            </a>
             <br />
             {CONTACT.location}
           </p>
@@ -231,7 +300,13 @@ function Header() {
   );
 }
 
-function Hero() {
+function Hero({ goToSection }) {
+  const handleSection = (event, id) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    goToSection(id);
+  };
+
   return (
     <section id="top" className="hero">
       <div className="hero__glow" aria-hidden="true" />
@@ -258,10 +333,27 @@ function Hero() {
         </Reveal>
         <Reveal delay={240}>
           <div className="hero__actions">
-            <a href="#enquire" className="btn btn--primary" onClick={(e) => {e.preventDefault(); document.getElementById("enquire")?.scrollIntoView({behavior:"smooth"});}}>
+            <a
+              href="/#enquire"
+              className="btn btn--primary"
+              onClick={(e) => handleSection(e, "enquire")}
+            >
               Plan Your Event
             </a>
-            <a href="#services" className="btn btn--ghost" onClick={(e) => {e.preventDefault(); document.getElementById("services")?.scrollIntoView({behavior:"smooth"});}}>
+            <a
+              href={WHATSAPP_ENQUIRY_URL}
+              className="btn btn--ghost btn--whatsapp"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WhatsAppIcon />
+              WhatsApp Enquiry
+            </a>
+            <a
+              href="/#services"
+              className="btn btn--ghost"
+              onClick={(e) => handleSection(e, "services")}
+            >
               Explore Services
             </a>
           </div>
@@ -478,7 +570,7 @@ function Process() {
   );
 }
 
-function Enquiry() {
+function EnquiryPanel() {
   return (
     <section id="enquire" className="section section--enquire">
       <div className="container enquire-grid">
@@ -492,6 +584,13 @@ function Enquiry() {
             <ul className="enquire-list">
               <li>No obligation — an enquiry is a conversation, not a contract.</li>
               <li>Replies are sent from {CONTACT.email}.</li>
+              <li>
+                Prefer to talk? Call or WhatsApp{" "}
+                <a className="text-link" href={CONTACT.phoneHref}>
+                  {CONTACT.phone}
+                </a>
+                .
+              </li>
               <li>Prefer Instagram? Message us at @{CONTACT.instagram}.</li>
             </ul>
           </Reveal>
@@ -505,7 +604,113 @@ function Enquiry() {
   );
 }
 
-function Footer() {
+function ContactPage() {
+  return (
+    <>
+      <section className="page-hero">
+        <div className="container">
+          <Reveal>
+            <p className="eyebrow">
+              <span className="eyebrow__line" aria-hidden="true" />
+              Contact Us
+            </p>
+            <h1 className="page-hero__title">Let&rsquo;s talk about your event.</h1>
+            <p className="page-hero__lead">
+              Call, WhatsApp or email AEVUM Events &amp; Productions directly — or share your brief
+              below and we will reply from {CONTACT.email}.
+            </p>
+          </Reveal>
+          <Reveal delay={120}>
+            <div className="page-hero__actions">
+              <a
+                href={WHATSAPP_ENQUIRY_URL}
+                className="btn btn--primary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <WhatsAppIcon />
+                WhatsApp Enquiry
+              </a>
+              <a href={CONTACT.phoneHref} className="btn btn--ghost">
+                Call {CONTACT.phone}
+              </a>
+              <a href={`mailto:${CONTACT.email}`} className="btn btn--ghost">
+                Email Us
+              </a>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="section section--contact-details" aria-label="Contact details">
+        <div className="container">
+          <div className="contact-grid">
+            <Reveal className="contact-card">
+              <p className="contact-card__label">Phone / WhatsApp</p>
+              <p className="contact-card__value">
+                <a href={CONTACT.phoneHref}>{CONTACT.phone}</a>
+              </p>
+              <p className="contact-card__note">
+                Tap the number to call, or{" "}
+                <a
+                  className="text-link"
+                  href={WHATSAPP_ENQUIRY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  chat on WhatsApp
+                </a>
+                .
+              </p>
+            </Reveal>
+
+            <Reveal className="contact-card" delay={70}>
+              <p className="contact-card__label">Email</p>
+              <p className="contact-card__value">
+                <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+              </p>
+              <p className="contact-card__note">Enquiries, vendor partnerships and proposals.</p>
+            </Reveal>
+
+            <Reveal className="contact-card" delay={140}>
+              <p className="contact-card__label">Instagram</p>
+              <p className="contact-card__value">
+                <a href={INSTAGRAM_HREF} target="_blank" rel="noopener noreferrer">
+                  @{CONTACT.instagram}
+                </a>
+              </p>
+              <p className="contact-card__note">Follow AEVUM for news and behind-the-scenes work.</p>
+            </Reveal>
+
+            <Reveal className="contact-card" delay={210}>
+              <p className="contact-card__label">Based In</p>
+              <p className="contact-card__value">{CONTACT.location}</p>
+              <p className="contact-card__note">Available for events across Odisha and India.</p>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      <EnquiryPanel />
+    </>
+  );
+}
+
+function Footer({ route, goToPage, goToSection }) {
+  const handleSection = (event, id) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    goToSection(id);
+  };
+
+  const handlePage = (event, path) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    goToPage(path);
+  };
+
+  const enquireHref = route === ROUTE_CONTACT ? "/contact#enquire" : "/#enquire";
+
   return (
     <footer id="contact" className="site-footer">
       <div className="container">
@@ -522,18 +727,30 @@ function Footer() {
             <h2 className="footer-col__title">Contact</h2>
             <ul>
               <li>
+                <a href={CONTACT.phoneHref}>Phone · {CONTACT.phone}</a>
+              </li>
+              <li>
+                <a
+                  href={WHATSAPP_ENQUIRY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp · {CONTACT.phone}
+                </a>
+              </li>
+              <li>
                 <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
               </li>
               <li>
                 <a
-                  href={`https://www.instagram.com/${CONTACT.instagram}/`}
+                  href={INSTAGRAM_HREF}
                   target="_blank"
-                  rel="noreferrer noopener"
+                  rel="noopener noreferrer"
                 >
                   Instagram · @{CONTACT.instagram}
                 </a>
               </li>
-              <li>Berhampur, Odisha, India</li>
+              <li>{CONTACT.location}</li>
             </ul>
           </div>
 
@@ -542,11 +759,20 @@ function Footer() {
             <ul>
               {NAV_LINKS.map((link) => (
                 <li key={link.id}>
-                  <a href={`#${link.id}`}>{link.label}</a>
+                  <a href={`/#${link.id}`} onClick={(e) => handleSection(e, link.id)}>
+                    {link.label}
+                  </a>
                 </li>
               ))}
               <li>
-                <a href="#enquire">Plan Your Event</a>
+                <a href="/contact" onClick={(e) => handlePage(e, ROUTE_CONTACT)}>
+                  Contact Us
+                </a>
+              </li>
+              <li>
+                <a href={enquireHref} onClick={(e) => handleSection(e, "enquire")}>
+                  Plan Your Event
+                </a>
               </li>
             </ul>
           </div>
@@ -565,19 +791,80 @@ function Footer() {
 }
 
 export default function App() {
+  const [route, setRoute] = useState(readRoute);
+  const pendingSection = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onPopState = () => {
+      const next = readRoute();
+      pendingSection.current = window.location.hash
+        ? window.location.hash.replace(/^#/, "")
+        : null;
+      setRoute(next);
+      if (!pendingSection.current) window.scrollTo({ top: 0, left: 0 });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    document.title =
+      route === ROUTE_CONTACT
+        ? "Contact Us — AEVUM Events & Productions"
+        : "AEVUM Events & Productions — Event Management in Berhampur, Odisha";
+  }, [route]);
+
+  useEffect(() => {
+    const id = pendingSection.current;
+    if (!id) return undefined;
+    pendingSection.current = null;
+    const timer = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [route]);
+
+  const goToPage = (path) => {
+    if (path === route) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    window.history.pushState({}, "", path);
+    setRoute(path);
+    window.scrollTo({ top: 0, left: 0 });
+  };
+
+  const goToSection = (id) => {
+    const existing = document.getElementById(id);
+    if (existing) {
+      existing.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    window.history.pushState({}, "", `/#${id}`);
+    pendingSection.current = id;
+    setRoute(ROUTE_HOME);
+  };
+
   return (
     <>
-      <Header />
+      <Header route={route} goToPage={goToPage} goToSection={goToSection} />
       <main>
-        <Hero />
-        <About />
-        <Services />
-        <Portfolio />
-        <WhyAevum />
-        <Process />
-        <Enquiry />
+        {route === ROUTE_CONTACT ? (
+          <ContactPage />
+        ) : (
+          <>
+            <Hero goToSection={goToSection} />
+            <About />
+            <Services />
+            <Portfolio />
+            <WhyAevum />
+            <Process />
+            <EnquiryPanel />
+          </>
+        )}
       </main>
-      <Footer />
+      <Footer route={route} goToPage={goToPage} goToSection={goToSection} />
     </>
   );
 }

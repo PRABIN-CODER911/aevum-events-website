@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CONTACT } from "../contact.js";
 
 const EVENT_TYPES = [
   "Wedding",
@@ -59,7 +60,7 @@ export default function EnquiryForm() {
     } catch (error) {
       setStatus("error");
       setFormError(
-        "We could not prepare your enquiry just now. Please email aevumevents7@gmail.com directly."
+        `We could not prepare your enquiry just now. Please email ${CONTACT.email} or WhatsApp ${CONTACT.phone} directly.`
       );
     }
   };
